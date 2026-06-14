@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Mock Claude Code session for the slide-3 VHS recording.
+# Deterministic, offline, edits nothing — a faithful *reproduction* of the UI,
+# not a real model run. Tweak the prompt / output here and re-render the tape.
+set -u
+
+# 24-bit ANSI colours matching the deck design tokens
+CORAL=$'\033[38;2;217;119;87m'
+TEAL=$'\033[38;2;78;201;176m'
+MUTED=$'\033[38;2;150;156;168m'
+TEXT=$'\033[38;2;237;237;237m'
+DIM=$'\033[2m'
+B=$'\033[1m'
+R=$'\033[0m'
+
+PROMPT="add a NotificationService that emails a user when their order ships — retry failed sends"
+
+# fake-typing helper
+typeout() {
+  local s=$1 i
+  for ((i = 0; i < ${#s}; i++)); do
+    printf '%s' "${s:i:1}"
+    sleep 0.018
+  done
+}
+
+clear
+printf '\n'
+# --- prompt box -------------------------------------------------------------
+printf '%s╭────────────────────────────────────────────────────────────────────────────────────────────╮%s\n' "$MUTED" "$R"
+printf '%s│%s %s❯%s ' "$MUTED" "$R" "$CORAL" "$R"
+typeout "$PROMPT"
+printf '\n%s╰────────────────────────────────────────────────────────────────────────────────────────────╯%s\n' "$MUTED" "$R"
+sleep 0.7
+
+# --- thinking ---------------------------------------------------------------
+printf '\n%s✻ Forging…%s %s(2s · ↑ 1.2k tokens · esc to interrupt)%s' "$CORAL" "$R" "$DIM$MUTED" "$R"
+sleep 1.4
+printf '\r\033[K'
+
+# --- tool call: write a file ------------------------------------------------
+printf '%s●%s %sWrite%s(src/notifications/notification.service.ts)\n' "$CORAL" "$R" "$B$TEXT" "$R"
+printf '  %s⎿%s  %sWrote 10 lines%s\n' "$MUTED" "$R" "$MUTED" "$R"
+sleep 0.5
+printf '%s' "$TEAL"
+cat <<'CODE'
+  export class NotificationService {
+    constructor(private users: Users, private mail: Mailer,
+                private q: RetryQueue) {}
+
+    async onOrderShipped(order: Order) {
+      const user = await this.users.byId(order.userId);
+      await this.q.run(() =>
+        this.mail.send(user.email, shippedEmail(order)));
+    }
+  }
+CODE
+printf '%s' "$R"
+sleep 1.0
+
+# --- summary ----------------------------------------------------------------
+printf '\n%s●%s Done — %sNotificationService%s with a retry queue, wired into the order flow.\n' "$CORAL" "$R" "$B$TEXT" "$R"
+printf '%s  Add tests? Hook up the in-app channel too?%s\n' "$MUTED" "$R"
+sleep 0.4
